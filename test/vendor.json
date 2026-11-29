@@ -1,0 +1,15 @@
+{
+    "vendorDependencies": {
+        "ripgrep": {
+            "version": "14.0.0",
+            "repository": "https://github.com/BurntSushi/ripgrep",
+            "files": ["LICENSE-MIT"]
+        },
+        "bat": {
+            "version": "v0.24.0",
+            "repository": "https://github.com/sharkdp/bat",
+            "files": ["LICENSE-MIT"],
+            "locked": true
+        }
+    }
+}

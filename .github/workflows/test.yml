@@ -1,0 +1,54 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check
+        id: check
+        uses: ./
+        with:
+          mode: check
+          config: test
+
+      - name: Check found the outdated dependency and skipped the locked one
+        shell: bash
+        run: |
+          test '${{ steps.check.outputs.updated }}' = true
+          test "$(jq -r 'map(.name) | join(",")' <<<'${{ steps.check.outputs.updates }}')" = ripgrep
+
+      - name: Verify
+        uses: ./
+        with:
+          mode: verify
+          config: test
+
+      - name: Bump without a pull request
+        uses: ./
+        with:
+          mode: bump
+          config: test
+          pull-request: false
+
+      - name: Bump changed the config and downloaded nothing
+        shell: bash
+        run: |
+          if git diff --quiet test/vendor.json; then
+            echo "the config did not change"
+            exit 1
+          fi
+          test ! -e test/vendor

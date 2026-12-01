@@ -130,4 +130,4 @@ A runner on any OS can bump a Windows config, since looking up versions doesn't 
 
 `ubuntu-latest`, `windows-latest` and `macos-latest` (Apple silicon). vendorfiles has no release for other platforms.
 
-The v2 action requires a vendorfiles release with `outdated --json` and `update --json`. The published v2.4.0 CLI predates these commands.
+The v2 action requires a vendorfiles release with `outdated --json` and `update --json`.

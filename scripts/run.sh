@@ -4,10 +4,10 @@ set -euo pipefail
 
 mode=${INPUT_MODE:-update}
 
-# VENDOR_CONFIG, unlike -c and DEFAULT_VENDOR_CONFIG, doesn't count as the user's own config, so
-# vendor refuses to run installers from it.
-export VENDOR_CONFIG=${INPUT_CONFIG:-${VENDOR_CONFIG:-${DEFAULT_VENDOR_CONFIG:-}}}
-unset DEFAULT_VENDOR_CONFIG
+# Start project discovery at the requested file or directory. VENDOR_CONFIG,
+# DEFAULT_VENDOR_CONFIG and -c all select a trusted personal config.
+export INIT_CWD=${INPUT_CONFIG:-${VENDOR_CONFIG:-${DEFAULT_VENDOR_CONFIG:-$PWD}}}
+unset VENDOR_CONFIG DEFAULT_VENDOR_CONFIG
 export GITHUB_TOKEN=$INPUT_TOKEN GH_TOKEN=$INPUT_TOKEN
 
 export GIT_AUTHOR_NAME='vendorfiles[bot]' GIT_COMMITTER_NAME='vendorfiles[bot]'

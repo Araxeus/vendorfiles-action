@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Araxeus/vendorfiles-rs
-          ref: fb1de09
+          ref: fb1de09d814d83cc170359b46a9e183bdd8325ee
           path: .cli-source
           persist-credentials: false
 

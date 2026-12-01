@@ -69,7 +69,7 @@ outputs:
     description: 'true when any dependency has a newer version'
     value: ${{ steps.run.outputs.updated }}
   updates:
-    description: 'JSON list of the version changes, as vendor update --json prints them'
+    description: 'JSON list of the version changes, from the vendor JSON report'
     value: ${{ steps.run.outputs.updates }}
   pr-url:
     description: 'URL of the pull request, or space-separated URLs in per-dependency mode'

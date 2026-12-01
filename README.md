@@ -51,7 +51,7 @@ List inputs take names separated by spaces or commas.
 | Output | Description |
 | --- | --- |
 | `updated` | `true` when any dependency has a newer version |
-| `updates` | JSON list of the changes, as `vendor update --json` prints them |
+| `updates` | JSON list of the changes, from the vendor JSON report |
 | `pr-url` | Pull request URL. Space-separated in `per-dependency` mode |
 | `pr-number` | Pull request number. Space-separated in `per-dependency` mode |
 
@@ -64,7 +64,7 @@ List inputs take names separated by spaces or commas.
 
 ## Installers
 
-The action never runs installers. vendor only runs installers from a config it treats as your own, and the action never passes one that way. A config with installers needs `mode: bump`.
+The action never runs installers. The action supplies a project config and does not pass `--trust`. Project configs also need trust for writes outside the project. A config with installers needs `mode: bump`.
 
 ## Examples
 

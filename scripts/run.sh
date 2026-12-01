@@ -21,6 +21,22 @@ output() {
     echo "$1=$2" >>"$GITHUB_OUTPUT"
 }
 
+# Older development builds returned an array. Current builds wrap it in a report,
+# including partial changes on failure. A failed run must never open a PR.
+changes() {
+    local report status
+    if report=$(vendor --plain "$@"); then
+        jq -ces 'if length != 1 then error("expected one vendor JSON report")
+            else .[0] | if type == "array" then .
+            elif (.changes | type) == "array" and .error == null then .changes
+            else error(.error // "invalid vendor JSON report") end end' <<<"$report"
+    else
+        status=$?
+        jq -r '.error // empty' <<<"$report" >&2 || true
+        return "$status"
+    fi
+}
+
 # Applies the `names` and `ignore` inputs to a changes list on stdin.
 filter() {
     jq -c --arg only "${INPUT_NAMES:-}" --arg skip "${INPUT_IGNORE:-}" '
@@ -115,12 +131,7 @@ update() {
     if [[ $mode == bump ]]; then
         flags+=(--no-install)
     fi
-    if ! vendor --plain update "${flags[@]}" "$@"; then
-        if [[ $mode == update ]]; then
-            echo "::error::vendor update failed. A config that runs installers or writes outside the repository needs mode: bump." >&2
-        fi
-        return 1
-    fi
+    changes update "${flags[@]}" "$@"
 }
 
 git_auth() {
@@ -205,7 +216,7 @@ run_grouped() {
     if [[ -z ${INPUT_NAMES:-}${INPUT_IGNORE:-} ]]; then
         changes=$(update)
     else
-        names_of "$(vendor --plain outdated --json | filter)"
+        names_of "$(changes outdated --json | filter)"
         if ((${#names[@]} == 0)); then
             changes='[]'
         else
@@ -231,7 +242,7 @@ run_grouped() {
 
 run_each() {
     local outdated names=()
-    outdated=$(vendor --plain outdated --json | filter)
+    outdated=$(changes outdated --json | filter)
     finish "$outdated"
     names_of "$outdated"
     if ((${#names[@]} == 0)); then
@@ -273,7 +284,7 @@ fi
 
 case $mode in
     check)
-        outdated=$(vendor --plain outdated --json | filter)
+        outdated=$(changes outdated --json | filter)
         finish "$outdated"
         if [[ ${INPUT_FAIL_ON_OUTDATED:-false} == true && $(count "$outdated") != 0 ]]; then
             echo "::error::$(count "$outdated") dependencies are outdated"

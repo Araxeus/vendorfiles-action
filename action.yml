@@ -1,5 +1,5 @@
 name: 'Vendorfiles Updater'
-description: 'Update vendorfiles for a project'
+description: 'Keep vendorfiles dependencies up to date with pull requests'
 author: 'Araxeus'
 branding:
   icon: 'box'
@@ -7,76 +7,106 @@ branding:
 
 inputs:
   token:
-    description: 'github token to circumvent rate limits'
-    required: true
-  package-manager:
-    description: 'package manager to use'
+    description: 'GitHub token for the API, pushing branches and opening pull requests'
+    default: ${{ github.token }}
+  mode:
+    description: 'update (download and commit everything), bump (config versions only), check (report outdated) or verify (dry-run sync)'
+    default: 'update'
+  config:
+    description: 'Path to the vendor config file, or the folder that holds it'
+    default: ''
+  version:
+    description: 'Published vendorfiles version with JSON change reports, or latest'
+    default: 'latest'
+  names:
+    description: 'Only update these dependencies (space or comma separated)'
+    default: ''
+  ignore:
+    description: 'Never update these dependencies (space or comma separated)'
+    default: ''
+  grouping:
+    description: 'grouped (one pull request) or per-dependency (one pull request each)'
+    default: 'grouped'
+  pull-request:
+    description: 'Open pull requests. With false, changes stay in the working tree'
+    default: 'true'
+  base:
+    description: 'Branch the pull requests target. Defaults to the checked out branch'
+    default: ''
+  branch:
+    description: 'Pull request branch. Per-dependency branches go under it, like bump-vendors/rg'
+    default: 'bump-vendors'
+  title:
+    description: 'Pull request title. Defaults to one naming the dependency and versions'
+    default: ''
+  commit-message:
+    description: 'Commit message. Defaults to the title'
+    default: ''
+  labels:
+    description: 'Labels to add (space or comma separated)'
+    default: 'dependencies'
+  reviewers:
+    description: 'Users to request reviews from (space or comma separated)'
+    default: ${{ github.repository_owner }}
+  assignees:
+    description: 'Users to assign (space or comma separated)'
+    default: ''
+  draft:
+    description: 'Open pull requests as drafts'
+    default: 'false'
+  auto-merge:
+    description: 'Enable auto-merge with merge, squash or rebase'
     default: ''
   before-pr-command:
-    description: 'command to run before creating the PR'
-    required: false
+    description: 'Command to run before committing each pull request'
     default: ''
-  config:
-    description: 'Path to the vendor configuration file'
-    required: false
-    default: ''
+  fail-on-outdated:
+    description: 'In check mode, fail when a dependency is outdated'
+    default: 'false'
+
+outputs:
+  updated:
+    description: 'true when any dependency has a newer version'
+    value: ${{ steps.run.outputs.updated }}
+  updates:
+    description: 'JSON list of the version changes, from the vendor JSON report'
+    value: ${{ steps.run.outputs.updates }}
+  pr-url:
+    description: 'URL of the pull request, or space-separated URLs in per-dependency mode'
+    value: ${{ steps.run.outputs.pr-url }}
+  pr-number:
+    description: 'Number of the pull request, or space-separated numbers in per-dependency mode'
+    value: ${{ steps.run.outputs.pr-number }}
 
 runs:
   using: 'composite'
   steps:
-    - name: Run vendor update
-      id: vendor
-      run: |
-        echo "PR_BODY<<EOF" >> $GITHUB_OUTPUT
-        # Build the command in bash so we can safely include --config when provided
-        cmd=( ${{ inputs.package-manager }} vendor update --pr )
-        if [ -n "${{ inputs.config }}" ]; then
-          cmd+=( --config "${{ inputs.config }}" )
-        fi
-        echo "$("${cmd[@]}")" >> $GITHUB_OUTPUT
-        echo "EOF" >> $GITHUB_OUTPUT
+    - name: Install vendor
       shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
       env:
-        GITHUB_TOKEN: ${{ inputs.token }}
+        INPUT_VERSION: ${{ inputs.version }}
 
-    - name: Show PR body
+    - name: Run vendor
+      id: run
       shell: bash
-      run: echo '${{ steps.vendor.outputs.PR_BODY}}'
-
-    - name: Show git status
-      shell: bash
-      run: git status
-
-    - name: Check if PR body starts with "ERROR"
-      if: startsWith(steps.vendor.outputs.PR_BODY, 'ERROR:')
-      shell: bash
-      run: exit 1
-
-    - name: Run before-pr-command
-      if: ${{ inputs.before-pr-command != '' }}
-      shell: bash
-      run: ${{ inputs.before-pr-command }}
-
-    - name: create pull request footer
-      id: footer
-      shell: bash
-      run: |
-        echo "PR_FOOTER<<EOF" >> $GITHUB_OUTPUT
-        echo -e "\n\n>"'This PR was generated using [vendorfiles](https://www.github.com/Araxeus/vendorfiles)' >> $GITHUB_OUTPUT
-        echo "EOF" >> $GITHUB_OUTPUT
-
-    - name: Create Pull Request
-      if: steps.vendor.outputs.PR_BODY != 0
-      uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-      with:
-        commit-message: '[vendorfiles] Bump vendors'
-        committer: 'vendorfiles[bot] <vendorfiles[bot]@users.noreply.github.com>'
-        author: 'vendorfiles[bot] <vendorfiles[bot]@users.noreply.github.com>'
-        branch: bump-vendors
-        title: '[vendorfiles] Bump vendors'
-        body: ${{ steps.vendor.outputs.PR_BODY}}${{ steps.footer.outputs.PR_FOOTER}}
-        delete-branch: true
-        labels: dependencies
-        reviewers: ${{ github.repository_owner }}
-        # assignees: ${{ github.repository_owner }}
-        token: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/run.sh"
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_NAMES: ${{ inputs.names }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_GROUPING: ${{ inputs.grouping }}
+        INPUT_PULL_REQUEST: ${{ inputs.pull-request }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_COMMIT_MESSAGE: ${{ inputs.commit-message }}
+        INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_REVIEWERS: ${{ inputs.reviewers }}
+        INPUT_ASSIGNEES: ${{ inputs.assignees }}
+        INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_AUTO_MERGE: ${{ inputs.auto-merge }}
+        INPUT_BEFORE_PR_COMMAND: ${{ inputs.before-pr-command }}
+        INPUT_FAIL_ON_OUTDATED: ${{ inputs.fail-on-outdated }}

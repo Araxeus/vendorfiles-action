@@ -16,7 +16,7 @@ inputs:
     description: 'Path to the vendor config file, or the folder that holds it'
     default: ''
   version:
-    description: 'vendorfiles version to run, like 2.4.0'
+    description: 'Published vendorfiles version with JSON change reports, or latest'
     default: 'latest'
   names:
     description: 'Only update these dependencies (space or comma separated)'

@@ -3,9 +3,10 @@ set -euo pipefail
 export INPUT_MODE=check INPUT_TOKEN='' INPUT_BASE=main
 export GITHUB_OUTPUT="$RUNNER_TEMP/vendor-report-output"
 export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/vendor-report-summary"
-export INPUT_CONFIG=test VENDOR_CONFIG=personal DEFAULT_VENDOR_CONFIG=personal
+export INPUT_CONFIG=test VENDOR_CONFIG=personal DEFAULT_VENDOR_CONFIG=personal VENDOR_STATE_DIR=personal
 vendor() {
     [[ $INIT_CWD == test && -z ${VENDOR_CONFIG+x} && -z ${DEFAULT_VENDOR_CONFIG+x} ]] || return 2
+    [[ $VENDOR_STATE_DIR != personal && -d $VENDOR_STATE_DIR ]] || return 2
     echo "$REPORT"
     return "${STATUS:-0}"
 }

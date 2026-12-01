@@ -8,6 +8,10 @@ mode=${INPUT_MODE:-update}
 # DEFAULT_VENDOR_CONFIG and -c all select a trusted personal config.
 export INIT_CWD=${INPUT_CONFIG:-${VENDOR_CONFIG:-${DEFAULT_VENDOR_CONFIG:-$PWD}}}
 unset VENDOR_CONFIG DEFAULT_VENDOR_CONFIG
+# A self-hosted runner may already have a saved trust grant for this checkout.
+state=$(mktemp -d "$RUNNER_TEMP/vendorfiles-state.XXXXXXXX")
+if [[ ${RUNNER_OS:-} == Windows ]]; then state=$(cygpath -aw "$state"); fi
+export VENDOR_STATE_DIR=$state
 export GITHUB_TOKEN=$INPUT_TOKEN GH_TOKEN=$INPUT_TOKEN
 
 export GIT_AUTHOR_NAME='vendorfiles[bot]' GIT_COMMITTER_NAME='vendorfiles[bot]'

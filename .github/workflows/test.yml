@@ -22,10 +22,31 @@ jobs:
         shell: bash
         run: bash test/report.sh
 
+      # The latest published CLI predates --json. Exercise the migration against
+      # the reviewed CLI commit until a release includes that contract.
+      - name: Check out the migration CLI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Araxeus/vendorfiles-rs
+          ref: fb1de09
+          path: .cli-source
+          persist-credentials: false
+
+      - name: Build fixture CLI
+        shell: bash
+        working-directory: .cli-source
+        run: |
+          cargo build --locked -p vendorfiles
+          folder="$RUNNER_TOOL_CACHE/vendorfiles/0.0.0-test"
+          mkdir -p "$folder"
+          if [[ $RUNNER_OS == Windows ]]; then ext=.exe; else ext=; fi
+          cp "target/debug/vendor$ext" "$folder/vendor$ext"
+
       - name: Check
         id: check
         uses: ./
         with:
+          version: 0.0.0-test
           mode: check
           config: test
 
@@ -38,12 +59,14 @@ jobs:
       - name: Verify
         uses: ./
         with:
+          version: 0.0.0-test
           mode: verify
           config: test
 
       - name: Bump without a pull request
         uses: ./
         with:
+          version: 0.0.0-test
           mode: bump
           config: test
           pull-request: false

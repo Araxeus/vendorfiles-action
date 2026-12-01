@@ -10,13 +10,14 @@ vendor() {
     return "${STATUS:-0}"
 }
 export -f vendor
-for REPORT in '[{"name":"tool"}]' '{"changes":[{"name":"tool"}]}'; do
-    export REPORT
-    >"$GITHUB_OUTPUT"
-    bash scripts/run.sh
-    grep -Fqx 'updates=[{"name":"tool"}]' "$GITHUB_OUTPUT"
-done
+export REPORT='{"changes":[{"name":"tool"}]}'
+>"$GITHUB_OUTPUT"
+bash scripts/run.sh
+grep -Fqx 'updates=[{"name":"tool"}]' "$GITHUB_OUTPUT"
 export REPORT='{"changes":[{"name":"tool"}],"error":"update failed"}' STATUS=1
 >"$GITHUB_OUTPUT"
+if bash scripts/run.sh; then exit 1; fi
+test ! -s "$GITHUB_OUTPUT"
+export INPUT_MODE=bump INPUT_NAMES=tool
 if bash scripts/run.sh; then exit 1; fi
 test ! -s "$GITHUB_OUTPUT"

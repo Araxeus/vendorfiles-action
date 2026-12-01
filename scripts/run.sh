@@ -21,15 +21,12 @@ output() {
     echo "$1=$2" >>"$GITHUB_OUTPUT"
 }
 
-# Older development builds returned an array. Current builds wrap it in a report,
-# including partial changes on failure. A failed run must never open a PR.
+# Keep the action output an array. A failed CLI command can include partial changes.
 changes() {
     local report status
     if report=$(vendor --plain "$@"); then
-        jq -ces 'if length != 1 then error("expected one vendor JSON report")
-            else .[0] | if type == "array" then .
-            elif (.changes | type) == "array" and .error == null then .changes
-            else error(.error // "invalid vendor JSON report") end end' <<<"$report"
+        jq -ces 'if length == 1 and (.[0].changes | type) == "array" and .[0].error == null
+                 then .[0].changes else error("invalid vendor JSON report") end' <<<"$report"
     else
         status=$?
         jq -r '.error // empty' <<<"$report" >&2 || true
@@ -212,11 +209,12 @@ title_for() {
 }
 
 run_grouped() {
-    local changes names=()
+    local changes outdated names=()
     if [[ -z ${INPUT_NAMES:-}${INPUT_IGNORE:-} ]]; then
         changes=$(update)
     else
-        names_of "$(changes outdated --json | filter)"
+        outdated=$(changes outdated --json | filter)
+        names_of "$outdated"
         if ((${#names[@]} == 0)); then
             changes='[]'
         else
